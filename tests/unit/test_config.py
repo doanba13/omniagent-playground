@@ -4,7 +4,7 @@ import tempfile
 import pytest
 import yaml
 
-from omniagents_gate.config import load_roles, parse_roles, resolve_role, Role
+from omniagents_gate.config import load_roles, parse_roles, resolve_role, Role, _coerce_bool
 
 RAW = {
     "roles": {
@@ -94,3 +94,47 @@ def test_roles_config_is_immutable():
         cfg.roles["x"] = None
     with pytest.raises(TypeError):
         cfg.users["x@new.com"] = "admin"
+
+def test_coerce_bool_truthy():
+    """Test that truthy values coerce to True."""
+    assert _coerce_bool(True) is True
+    assert _coerce_bool("true") is True
+    assert _coerce_bool("True") is True
+    assert _coerce_bool("yes") is True
+    assert _coerce_bool("on") is True
+    assert _coerce_bool("1") is True
+    assert _coerce_bool(1) is True
+    assert _coerce_bool("  true  ") is True
+
+def test_coerce_bool_falsy_and_unknown_fail_closed():
+    """Test that falsy and unknown values coerce to False (fail-closed)."""
+    assert _coerce_bool(False) is False
+    assert _coerce_bool("false") is False
+    assert _coerce_bool("False") is False
+    assert _coerce_bool("no") is False
+    assert _coerce_bool("off") is False
+    assert _coerce_bool("0") is False
+    assert _coerce_bool(0) is False
+    assert _coerce_bool("") is False
+    assert _coerce_bool(None) is False
+    # Unknown/typo values fail closed (return False)
+    assert _coerce_bool("maybe") is False
+    assert _coerce_bool("fasle") is False
+    assert _coerce_bool("  false  ") is False
+
+def test_parse_roles_freetext_is_real_bool_with_string_input():
+    """Test that freetext field coerces string inputs to real bool."""
+    raw_with_strings = {
+        "roles": {
+            "admin": {"freetext": "true", "commands": ["*"]},
+            "restricted": {"freetext": "false", "commands": ["/report"]},
+        },
+        "users": {"admin@x.com": "admin"},
+        "default_role": "restricted",
+    }
+    cfg = parse_roles(raw_with_strings)
+    # Check that the string values were coerced to real bools
+    assert cfg.roles["admin"].freetext is True
+    assert cfg.roles["restricted"].freetext is False
+    assert isinstance(cfg.roles["admin"].freetext, bool)
+    assert isinstance(cfg.roles["restricted"].freetext, bool)

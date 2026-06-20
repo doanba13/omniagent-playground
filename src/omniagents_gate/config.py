@@ -28,21 +28,19 @@ class RolesConfig:
     default_role: str
 
 
-def _coerce_bool(value: object, default: bool = False) -> bool:
-    """Coerce a YAML value to bool, handling string representations.
+def _coerce_bool(value: object) -> bool:
+    """Coerce a YAML-parsed value to a real bool, fail-closed on unknown.
 
-    PyYAML's SafeLoader may return ``'false'`` as a plain string when a
-    custom resolver narrows the YAML 1.2 bool set (omnigent does this at
-    import time to drop YAML 1.1 aliases like ``on``/``off``/``yes``/``no``).
-    Calling ``bool('false')`` returns ``True`` (non-empty string), so we
-    must explicitly handle lowercase string booleans.
+    Needed because importing ``omnigent`` monkeypatches PyYAML's global bool
+    resolver (YAML 1.2 narrowing), so ``false`` can arrive as the string
+    ``'false'`` (and ``bool('false')`` is True). For the security-sensitive
+    ``freetext`` field a gate must fail closed: only explicit truthy tokens
+    yield True; anything unrecognized yields False.
     """
     if isinstance(value, bool):
         return value
     if isinstance(value, str):
-        return value.lower() not in ("false", "0", "no", "off", "")
-    if value is None:
-        return default
+        return value.strip().lower() in ("true", "1", "yes", "on")
     return bool(value)
 
 
@@ -51,7 +49,7 @@ def parse_roles(raw: dict) -> RolesConfig:
     for name, spec in (raw.get("roles") or {}).items():
         roles[name] = Role(
             name=name,
-            freetext=_coerce_bool(spec.get("freetext"), default=False),
+            freetext=_coerce_bool(spec.get("freetext")),
             commands=tuple(spec.get("commands", []) or []),
             blocked_tools=tuple(spec.get("blocked_tools", []) or []),
         )
