@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 
 import yaml
 
@@ -21,8 +23,8 @@ class Role:
 
 @dataclass(frozen=True)
 class RolesConfig:
-    roles: dict[str, Role]
-    users: dict[str, str]
+    roles: Mapping[str, Role]
+    users: Mapping[str, str]
     default_role: str
 
 
@@ -42,7 +44,11 @@ def parse_roles(raw: dict) -> RolesConfig:
     for email, role_name in users.items():
         if role_name not in roles:
             raise ValueError(f"user {email!r} points at unknown role {role_name!r}")
-    return RolesConfig(roles=roles, users=users, default_role=default_role)
+    return RolesConfig(
+        roles=MappingProxyType(roles),
+        users=MappingProxyType(users),
+        default_role=default_role,
+    )
 
 
 def resolve_role(email: str, cfg: RolesConfig) -> Role:
