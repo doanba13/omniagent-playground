@@ -3,7 +3,8 @@ from pathlib import Path
 
 omnigent_spec = pytest.importorskip("omnigent.spec")
 
-def test_assistant_bundle_loads_with_expected_wiring():
+def test_assistant_bundle_loads_with_expected_wiring(monkeypatch):
+    monkeypatch.setenv("HIGGSFIELD_TOKEN", "dummy-token-for-test")
     spec = omnigent_spec.load(Path("agents/assistant"))
     # harness
     assert spec.executor.harness_kind == "claude-native"
