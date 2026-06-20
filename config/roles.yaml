@@ -1,0 +1,23 @@
+roles:
+  admin:
+    freetext: true
+    commands:
+      - "*"
+  video-user:
+    freetext: false
+    commands:
+      - /generate-video
+  analyst:
+    freetext: false
+    commands:
+      - /generate-video
+      - /report
+    blocked_tools:
+      - Bash
+
+users:
+  ba@x.com: admin
+  alice@x.com: video-user
+  bob@x.com: analyst
+
+default_role: video-user

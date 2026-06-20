@@ -1,5 +1,7 @@
+import os
+
 from omniagents_gate.config import parse_roles
-from omniagents_gate.roles import evaluate_role
+from omniagents_gate.roles import evaluate_role, role_gate
 
 CFG = parse_roles({
     "roles": {
@@ -64,3 +66,52 @@ def test_non_admin_blocked_tool_denied():
 # --- other phases pass through ---
 def test_response_phase_allowed():
     assert evaluate_role({"type": "response", "data": "hi", "context": {"actor": {"run_as": "alice@x.com"}}}, CFG)["result"] == "ALLOW"
+
+
+# --- role_gate error handling (fail-closed) ---
+def test_role_gate_fails_closed_on_missing_config(monkeypatch):
+    """role_gate denies when config file doesn't exist."""
+    monkeypatch.setenv("OMNIAGENTS_ROLES_PATH", "/nonexistent/roles.yaml")
+    event = {"type": "request", "data": "hi", "context": {"actor": {"run_as": "x@x.com"}}}
+    result = role_gate(event)
+    assert result["result"] == "DENY"
+
+
+def test_role_gate_fails_closed_on_internal_error(monkeypatch):
+    """role_gate denies when evaluate_role raises an error."""
+    # Set path to real config so load_roles succeeds
+    monkeypatch.setenv("OMNIAGENTS_ROLES_PATH", os.path.abspath("config/roles.yaml"))
+    # Monkeypatch evaluate_role to raise an error
+    monkeypatch.setattr("omniagents_gate.roles.evaluate_role", lambda event, cfg: (_ for _ in ()).throw(RuntimeError("boom")))
+    event = {"type": "request", "data": "hi", "context": {"actor": {"run_as": "ba@x.com"}}}
+    result = role_gate(event)
+    assert result["result"] == "DENY"
+
+
+def test_role_gate_happy_path(monkeypatch):
+    """role_gate allows admin free-text, denies video-user free-text."""
+    monkeypatch.setenv("OMNIAGENTS_ROLES_PATH", os.path.abspath("config/roles.yaml"))
+    # Admin (ba@x.com) free-text should be allowed
+    admin_event = {"type": "request", "data": "hello", "context": {"actor": {"run_as": "ba@x.com"}}}
+    assert role_gate(admin_event)["result"] == "ALLOW"
+    # Video-user (alice@x.com) free-text should be denied
+    user_event = {"type": "request", "data": "hello", "context": {"actor": {"run_as": "alice@x.com"}}}
+    assert role_gate(user_event)["result"] == "DENY"
+
+
+def test_allow_results_are_independent():
+    """Each ALLOW result is a fresh dict, not a shared singleton."""
+    r1 = evaluate_role(_req("ba@x.com", "hello"), CFG)
+    r2 = evaluate_role(_req("ba@x.com", "hello"), CFG)
+    # Mutate r1
+    r1["x"] = 1
+    # r2 should not have the mutation
+    assert "x" not in r2
+
+
+def test_role_gate_self_selects_non_gated_phase(monkeypatch):
+    """role_gate allows non-gated phases without checking 'on:' field."""
+    monkeypatch.setenv("OMNIAGENTS_ROLES_PATH", os.path.abspath("config/roles.yaml"))
+    # tool_result phase is not gated, should ALLOW for any user
+    event = {"type": "tool_result", "data": {}, "context": {"actor": {"run_as": "alice@x.com"}}}
+    assert role_gate(event)["result"] == "ALLOW"
