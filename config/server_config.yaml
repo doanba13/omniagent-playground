@@ -1,0 +1,5 @@
+# Server config passed via: omnigent server --config config/server_config.yaml
+# Registers the custom policy modules so their handlers are importable + allowlisted.
+policy_modules:
+  - omniagents_gate.roles
+  - omniagents_gate.concurrency
