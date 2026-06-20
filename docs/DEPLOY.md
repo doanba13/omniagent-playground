@@ -9,7 +9,7 @@
 5. `export OMNIGENT_ACCOUNTS_BASE_URL=https://<tailnet-host>`
 
 ## Start
-- `./scripts/run.sh`
+- `./scripts/run.sh` — runs `omnigent server` (the deploy/Docker form that accepts `--config/--agent`) in the background with `&`, waits for it to bind, then starts `omnigent host`.
 - `tailscale serve --bg 6767`  (TLS, tailnet-only — NOT `funnel`)
 - First run: open the URL, set the admin password, then
   **Admin → Members → Invite** to add users; have them set passwords.

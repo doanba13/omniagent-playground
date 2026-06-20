@@ -15,10 +15,14 @@ export PYTHONPATH="$(pwd)/src:${PYTHONPATH:-}"        # make omniagents_gate imp
 
 echo "Reminder: ensure 'claude login' (Claude Max) has been run on this box."
 
-omnigent server start \
-  --config config/server_config.yaml \
-  --agent agents/assistant
-omnigent host
+# Foreground 'omnigent server' is the deploy/Docker form and is the one that
+# accepts --config/--agent (the 'server start' subcommand does not). Background
+# it, give it a moment to bind, then register this machine as a host.
+# In production, supervise BOTH processes (systemd units or a tmux session)
+# rather than relying on this script's lifetime.
+omnigent server --config config/server_config.yaml --agent agents/assistant &
+sleep 3
 
-echo "Now expose on the tailnet (TLS, tailnet-only):"
-echo "  tailscale serve --bg 6767"
+echo "Now expose on the tailnet (TLS, tailnet-only): tailscale serve --bg 6767"
+
+omnigent host   # registers this machine as a host (runs the host daemon)
