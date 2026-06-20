@@ -1,0 +1,14 @@
+# Primary: official hosted MCP (OAuth-connector; supply a captured bearer token).
+name: higgsfield
+transport: http
+url: https://mcp.higgsfield.ai/mcp
+headers:
+  Authorization: "Bearer ${HIGGSFIELD_TOKEN}"
+# Fallback if the OAuth token can't be used as a static header — replace the
+# block above with a community stdio server:
+#   name: higgsfield
+#   transport: stdio
+#   command: npx
+#   args: ["-y", "higgsfield-mcp"]
+#   env:
+#     HIGGSFIELD_API_KEY: "${HIGGSFIELD_API_KEY}"

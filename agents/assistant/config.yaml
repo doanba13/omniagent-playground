@@ -1,0 +1,30 @@
+spec_version: 1
+name: assistant
+description: Gated assistant. Commands run as skills; access is governed by role policies.
+
+executor:
+  type: omnigent
+  config:
+    harness: claude-native
+    permission_mode: auto        # headless: auto-approve (no ApprovalCards in this flow)
+
+os_env:
+  type: caller_process
+  cwd: .
+  sandbox:
+    type: none
+
+guardrails:
+  policies:
+    role_gate:
+      type: function
+      function:
+        path: omniagents_gate.roles.role_gate
+    concurrency_gate:
+      type: function
+      function:
+        path: omniagents_gate.concurrency.concurrency_gate
+        arguments:
+          max_concurrent: 1
+          queue_wait: 20
+          max_hold: 900
