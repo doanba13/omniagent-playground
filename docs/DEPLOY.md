@@ -27,6 +27,14 @@
 - [ ] `python scripts/smoke.py https://<tailnet-host> admin@x.com alice@x.com`
       → prints both OK lines.
 
+## Troubleshooting
+- **Everyone sees "Busy …" for several minutes, no turn running.** A turn that
+  crashed or was abandoned (LLM/runner kill, client disconnect mid-turn) never
+  emits a `response` event, so it holds the single concurrency slot until the
+  stale-hold reclaim frees it (`max_hold`, default 900s ≈ 15 min). It self-heals;
+  to shorten the window lower `max_hold` in `agents/assistant/config.yaml`
+  (`guardrails.policies.concurrency_gate.function.arguments.max_hold`).
+
 ## Risk reminder
 One shared Claude Max backs all users (AUP-gray; shared quota; suspension risk).
 The concurrency cap (default 1) minimizes the concurrent-session footprint.
